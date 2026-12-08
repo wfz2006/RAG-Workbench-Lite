@@ -1,0 +1,10 @@
+# Direct runtime dependencies for running RAG-Workbench-Lite from source (Python 3.11+)
+Flask>=3.0
+waitress>=3.0
+numpy>=1.26
+onnxruntime>=1.18
+pydantic>=2.0
+pydantic-settings>=2.0
+pypdf>=5.0
+python-dotenv>=1.0
+filelock>=3.13

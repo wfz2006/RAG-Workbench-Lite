@@ -1,0 +1,19 @@
+# Local secrets & user data (never commit)
+.env
+user-data/
+packs-data/
+
+# Bundled portable Python runtime (distributed via GitHub Releases)
+runtime/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# OS & temporary files
+*.tmp
+.DS_Store
+Thumbs.db

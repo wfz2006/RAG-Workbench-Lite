@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>RAG Workbench · 知识库轻量版</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='4' fill='%23B6311F'/%3E%3Ctext x='32' y='45' font-family='Georgia,SimSun,serif' font-size='36' font-weight='700' text-anchor='middle' fill='%23FFFFFF'%3ER%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="side-head">
+        <div class="brand">
+          <div class="brand-name">RAG Workbench</div>
+          <div class="brand-sub">本机知识库</div>
+        </div>
+      </div>
+
+      <button class="new-chat" id="newChat" type="button">
+        <span class="new-chat-mark" aria-hidden="true">＋</span>新的提问
+      </button>
+
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-item active" data-view="chat" type="button">知识问答</button>
+        <button class="nav-item" data-view="library" type="button">资料库</button>
+      </nav>
+
+      <div class="side-section">
+        <div class="side-title">提问记录</div>
+        <div class="session-list" id="sessionList"></div>
+      </div>
+
+      <div class="side-footer">
+        <span class="dot" id="sideDot"></span>
+        <span id="sideStatus">正在连接…</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1 id="viewTitle">知识问答</h1>
+        <div class="topbar-right">
+          <div class="ledger" aria-label="知识库规模">
+            <span class="ledger-num" id="docPill">0</span><span class="ledger-unit">篇</span>
+            <span class="ledger-sep" aria-hidden="true">·</span>
+            <span class="ledger-num" id="chunkPill">0</span><span class="ledger-unit">片段</span>
+          </div>
+          <div class="palette-picker" id="palettePicker">
+            <button class="palette-trigger" id="paletteTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" title="切换古风雅色">
+              <span class="palette-dot" aria-hidden="true"></span>
+              <span id="paletteLabel">松烟朱批</span>
+            </button>
+            <div class="palette-menu hidden" id="paletteMenu" role="listbox" aria-label="选择配色方案"></div>
+          </div>
+          <button class="theme-toggle" id="themeToggle" type="button" data-theme="light" title="切换到深色外观" aria-label="切换到深色外观">夜读</button>
+        </div>
+      </header>
+
+      <div class="mobile-nav" aria-label="主导航">
+        <div class="nav">
+          <button class="nav-item active" data-view="chat" type="button">知识问答</button>
+          <button class="nav-item" data-view="library" type="button">资料库</button>
+        </div>
+        <div class="mobile-actions">
+          <button class="mobile-history-btn" id="mobileHistoryBtn" type="button" aria-expanded="false">历史</button>
+          <button class="mobile-new-chat" id="newChatMobile" type="button">新的提问</button>
+        </div>
+      </div>
+
+      <div class="index-banner hidden" id="indexBanner" role="alert">
+        <span class="index-banner-text" id="indexBannerText">索引与当前模型或分块设置不兼容，请重建索引。</span>
+        <button class="primary index-banner-btn" id="bannerRebuildBtn" type="button">立即重建索引</button>
+      </div>
+
+      <section class="view chat-view" id="chatView">
+        <div class="chat-scroll" id="chatScroll">
+          <div class="empty-state" id="emptyState" data-has-docs="0">
+            <div class="empty-when-empty">
+              <h2>先放资料进来。</h2>
+              <p>TXT、Markdown、PDF、Word、EPUB、HTML 都可以，文件只留在本机。</p>
+              <button class="primary" id="addDocs" type="button">选择文件</button>
+              <div class="empty-note">之后用自然语言提问，每个答案都会标出原文出处。</div>
+            </div>
+            <div class="empty-when-docs">
+              <h2>从你的资料里，找答案。</h2>
+              <p>答案里的朱色编号，对应旁边的批注；点批注可以看原文。</p>
+              <div class="suggestions">
+                <button data-q="这份资料讲了什么？" type="button">这份资料讲了什么？</button>
+                <button data-q="总结一下核心观点" type="button">总结一下核心观点</button>
+                <button data-q="文档里有哪些关键数据？" type="button">文档里有哪些关键数据？</button>
+              </div>
+            </div>
+          </div>
+          <div class="messages" id="messages"></div>
+        </div>
+        <div class="composer-wrap">
+          <div class="composer-card">
+            <textarea id="question" rows="1" maxlength="2000" placeholder="就资料提问，按 Enter 发送…" aria-label="向知识库提问"></textarea>
+            <div class="composer-toolbar">
+              <div class="scope-bar" id="scopeBar">
+                <select id="sourceScope" hidden aria-hidden="true" tabindex="-1">
+                  <option value="">全部资料</option>
+                </select>
+                <button class="scope-trigger" id="scopeTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="限定资料来源">
+                  <span class="scope-label">范围</span>
+                  <span class="scope-text" id="scopeText">全部资料</span>
+                  <svg class="scope-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5" /></svg>
+                </button>
+                <div class="scope-menu hidden" id="scopeMenu" role="listbox" aria-label="限定资料来源"></div>
+                <button class="scope-clear hidden" id="clearScope" type="button" title="恢复全部资料" aria-label="恢复全部资料">恢复全部</button>
+              </div>
+              <button id="send" type="button" title="发送" aria-label="发送">提问</button>
+            </div>
+          </div>
+          <div class="composer-hint"><span>答案只用本机资料</span><span id="modelHint">BGE-small-zh · 本地检索</span></div>
+        </div>
+      </section>
+
+      <section class="view library-view hidden" id="libraryView">
+        <div class="library-stack">
+          <div class="upload-card" id="dropzone">
+            <input type="file" id="fileInput" multiple accept=".txt,.md,.pdf,.docx,.epub,.html,.htm" hidden />
+            <div class="upload-text">
+              <h3>添加资料</h3>
+              <p>把文件拖到这里，或点右侧按钮选择。支持 TXT、Markdown、PDF、Word、EPUB、HTML，单个文件不超过 20 MB。</p>
+            </div>
+            <button class="primary" id="chooseFiles" type="button">选择文件</button>
+            <div class="upload-note">文件只保存在本机，不会上传到云端。</div>
+          </div>
+          <div class="upload-report hidden" id="uploadReport" role="status" aria-live="polite"></div>
+          <div class="doc-panel">
+            <div class="panel-head">
+              <div>
+                <h3>知识库文档</h3>
+                <p id="librarySub">还没有文档，先添加一份资料。</p>
+              </div>
+              <button class="ghost" id="rebuildBtn" type="button">重建索引</button>
+            </div>
+            <div class="doc-toolbar" id="docToolbar">
+              <label class="doc-select-all" title="全选或取消当前列表中的文档">
+                <input type="checkbox" id="selectAllDocs" aria-label="全选当前筛选文档" />
+                <span>全选</span>
+              </label>
+              <input type="search" id="docSearch" class="doc-search" placeholder="搜索文件名、格式或失败原因…" aria-label="搜索文档" />
+              <select id="docFilterExt" class="doc-select" aria-label="按格式或状态筛选">
+                <option value="">全部格式</option>
+                <option value=".pdf">PDF</option>
+                <option value=".docx">DOCX</option>
+                <option value=".md">MD</option>
+                <option value=".epub">EPUB</option>
+                <option value=".html">HTML</option>
+                <option value=".txt">TXT</option>
+                <option value="__failed__">仅失败</option>
+              </select>
+              <select id="docSort" class="doc-select" aria-label="排序方式">
+                <option value="newest">最新上传</option>
+                <option value="name">按文件名</option>
+                <option value="size">按体积</option>
+              </select>
+              <button class="doc-batch-delete hidden" id="batchDeleteBtn" type="button">删除所选</button>
+            </div>
+            <div class="doc-list" id="docList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="mobile-sidebar-backdrop" id="mobileSidebarBackdrop" hidden></div>
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-label="原文对照">
+    <div class="drawer-head">
+      <div class="drawer-heading">
+        <div class="drawer-title" id="drawerTitle"></div>
+        <div class="drawer-meta" id="drawerMeta"></div>
+      </div>
+      <button class="drawer-close" data-close-drawer type="button" aria-label="关闭原文对照">关闭</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-excerpt" id="drawerBody"></div>
+      <div class="drawer-note" id="drawerNote">这是资料里与问题最相关的一段原文。</div>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="/assets/app.js"></script>
+</body>
+</html>
