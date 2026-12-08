@@ -106,31 +106,13 @@
 
 ## 系统架构与检索链路
 
-```mermaid
-flowchart LR
-    subgraph Ingest["1. 文档入库与索引构建"]
-        A["多格式文件<br/>PDF / DOCX / EPUB<br/>HTML / MD / TXT"] --> B["解析与清洗<br/>页眉页脚去重 · 脚注文本框<br/>断词重排 · 编码探测"]
-        B --> C["安全切块<br/>400字/60重叠<br/>510-token 二分窗口"]
-        C --> D1["ONNX 嵌入<br/>bge-small-zh-v1.5<br/>512 维归一化向量"]
-        C --> D2["倒排索引 BM25<br/>中英停用词过滤<br/>原子快照持久化"]
-    end
-
-    subgraph Retrieve["2. 多路混合检索"]
-        Q["用户提问"] --> M{"提及文件名或<br/>限定范围?"}
-        M -- "是" --> S["限定文档精读<br/>全量直读 / 导航选段"]
-        M -- "否" --> R1["全量稠密向量检索"]
-        M -- "否" --> R2["倒排 BM25 + 尖峰保护"]
-        M -- "否" --> R3["精确编号 / 化学式匹配"]
-        R1 & R2 & R3 --> F["RRF 融合 + 单文档多样性上限"]
-    end
-
-    subgraph Answer["3. 可信生成与溯源"]
-        S & F --> G{"已配置<br/>LLM API Key?"}
-        G -- "否（纯本地）" --> L["本地证据门槛核验<br/>高质量原文句摘录"]
-        G -- "是（生成式）" --> P["跨语种检索 + 证据审查器<br/>严格 chunk_id 引用校验"]
-        L & P --> UI["朱批旁注界面<br/>行级编号联动 + 原文抽屉"]
-    end
-```
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/architecture-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/architecture-light.png" />
+    <img src="docs/screenshots/architecture-light.png" alt="RAG Workbench 系统架构与混合检索链路" width="100%" />
+  </picture>
+</div>
 
 ---
 
