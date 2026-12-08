@@ -25,6 +25,7 @@
       <nav class="nav" aria-label="主导航">
         <button class="nav-item active" data-view="chat" type="button">知识问答</button>
         <button class="nav-item" data-view="library" type="button">资料库</button>
+        <button class="nav-item" data-view="settings" type="button">模型设置</button>
       </nav>
 
       <div class="side-section">
@@ -55,6 +56,10 @@
             <div class="palette-menu hidden" id="paletteMenu" role="listbox" aria-label="选择配色方案"></div>
           </div>
           <button class="theme-toggle" id="themeToggle" type="button" data-theme="light" title="切换到深色外观" aria-label="切换到深色外观">夜读</button>
+          <button class="notes-reopen-btn hidden" id="reopenNotesBtn" type="button" title="展开右侧朱批旁注栏" aria-label="展开右侧朱批旁注栏">
+            <span class="notes-reopen-dot" aria-hidden="true"></span>
+            <span id="reopenNotesLabel">展开旁注</span>
+          </button>
         </div>
       </header>
 
@@ -62,6 +67,7 @@
         <div class="nav">
           <button class="nav-item active" data-view="chat" type="button">知识问答</button>
           <button class="nav-item" data-view="library" type="button">资料库</button>
+          <button class="nav-item" data-view="settings" type="button">设置</button>
         </div>
         <div class="mobile-actions">
           <button class="mobile-history-btn" id="mobileHistoryBtn" type="button" aria-expanded="false">历史</button>
@@ -75,47 +81,60 @@
       </div>
 
       <section class="view chat-view" id="chatView">
-        <div class="chat-scroll" id="chatScroll">
-          <div class="empty-state" id="emptyState" data-has-docs="0">
-            <div class="empty-when-empty">
-              <h2>先放资料进来。</h2>
-              <p>TXT、Markdown、PDF、Word、EPUB、HTML 都可以，文件只留在本机。</p>
-              <button class="primary" id="addDocs" type="button">选择文件</button>
-              <div class="empty-note">之后用自然语言提问，每个答案都会标出原文出处。</div>
-            </div>
-            <div class="empty-when-docs">
-              <h2>从你的资料里，找答案。</h2>
-              <p>答案里的朱色编号，对应旁边的批注；点批注可以看原文。</p>
-              <div class="suggestions">
-                <button data-q="这份资料讲了什么？" type="button">这份资料讲了什么？</button>
-                <button data-q="总结一下核心观点" type="button">总结一下核心观点</button>
-                <button data-q="文档里有哪些关键数据？" type="button">文档里有哪些关键数据？</button>
+        <div class="chat-main">
+          <div class="chat-scroll" id="chatScroll">
+            <div class="empty-state" id="emptyState" data-has-docs="0">
+              <div class="empty-when-empty">
+                <h2>先放资料进来。</h2>
+                <p>TXT、Markdown、PDF、Word、EPUB、HTML 都可以，文件只留在本机。</p>
+                <button class="primary" id="addDocs" type="button">选择文件</button>
+                <div class="empty-note">之后用自然语言提问，每个答案都会标出原文出处。</div>
+              </div>
+              <div class="empty-when-docs">
+                <h2>从你的资料里，找答案。</h2>
+                <p>答案里的朱色编号，对应右侧的朱批旁注；点击即可直接对照原文。</p>
+                <div class="suggestions">
+                  <button data-q="这份资料讲了什么？" type="button">这份资料讲了什么？</button>
+                  <button data-q="总结一下核心观点" type="button">总结一下核心观点</button>
+                  <button data-q="文档里有哪些关键数据？" type="button">文档里有哪些关键数据？</button>
+                </div>
               </div>
             </div>
+            <div class="messages" id="messages"></div>
           </div>
-          <div class="messages" id="messages"></div>
-        </div>
-        <div class="composer-wrap">
-          <div class="composer-card">
-            <textarea id="question" rows="1" maxlength="2000" placeholder="就资料提问，按 Enter 发送…" aria-label="向知识库提问"></textarea>
-            <div class="composer-toolbar">
-              <div class="scope-bar" id="scopeBar">
-                <select id="sourceScope" hidden aria-hidden="true" tabindex="-1">
-                  <option value="">全部资料</option>
-                </select>
-                <button class="scope-trigger" id="scopeTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="限定资料来源">
-                  <span class="scope-label">范围</span>
-                  <span class="scope-text" id="scopeText">全部资料</span>
-                  <svg class="scope-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5" /></svg>
-                </button>
-                <div class="scope-menu hidden" id="scopeMenu" role="listbox" aria-label="限定资料来源"></div>
-                <button class="scope-clear hidden" id="clearScope" type="button" title="恢复全部资料" aria-label="恢复全部资料">恢复全部</button>
+          <div class="composer-wrap">
+            <div class="composer-card">
+              <textarea id="question" rows="1" maxlength="2000" placeholder="就资料提问，按 Enter 发送…" aria-label="向知识库提问"></textarea>
+              <div class="composer-toolbar">
+                <div class="scope-bar" id="scopeBar">
+                  <select id="sourceScope" hidden aria-hidden="true" tabindex="-1">
+                    <option value="">全部资料</option>
+                  </select>
+                  <button class="scope-trigger" id="scopeTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="限定资料来源">
+                    <span class="scope-label">范围</span>
+                    <span class="scope-text" id="scopeText">全部资料</span>
+                    <svg class="scope-chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5 8 10l3.5-3.5" /></svg>
+                  </button>
+                  <div class="scope-menu hidden" id="scopeMenu" role="listbox" aria-label="限定资料来源"></div>
+                  <button class="scope-clear hidden" id="clearScope" type="button" title="恢复全部资料" aria-label="恢复全部资料">恢复全部</button>
+                </div>
+                <button id="send" type="button" title="发送" aria-label="发送">提问</button>
               </div>
-              <button id="send" type="button" title="发送" aria-label="发送">提问</button>
             </div>
+            <div class="composer-hint"><span>答案只用本机资料</span><button class="composer-hint-link" id="modelHint" type="button" title="点击打开模型设置">BGE-small-zh · 本地检索</button></div>
           </div>
-          <div class="composer-hint"><span>答案只用本机资料</span><span id="modelHint">BGE-small-zh · 本地检索</span></div>
         </div>
+
+        <aside class="notes-pane" id="notesPane" aria-label="朱批旁注与原文对照">
+          <div class="notes-head">
+            <div class="notes-head-copy">
+              <div class="notes-title" id="notesTitle">朱批旁注</div>
+              <div class="notes-sub" id="notesSub">出处批注与原文对照</div>
+            </div>
+            <button class="notes-collapse-btn" id="collapseNotesBtn" type="button" title="收起右侧旁注栏" aria-label="收起右侧旁注栏">收起</button>
+          </div>
+          <div class="notes-body" id="notesBody"></div>
+        </aside>
       </section>
 
       <section class="view library-view hidden" id="libraryView">
@@ -162,6 +181,84 @@
               <button class="doc-batch-delete hidden" id="batchDeleteBtn" type="button">删除所选</button>
             </div>
             <div class="doc-list" id="docList"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view settings-view hidden" id="settingsView">
+        <div class="settings-stack">
+          <div class="doc-panel settings-panel">
+            <div class="panel-head settings-head">
+              <div>
+                <h3>大模型与问答模式</h3>
+                <p id="settingsSub">不配置 API Key 时使用纯本地摘录模式；保存后立即生效，无需重启服务。</p>
+              </div>
+              <span class="mode-tag is-extractive" id="settingsModeTag">纯本地摘录</span>
+            </div>
+
+            <div class="settings-section">
+              <div class="settings-section-label">快捷服务商预设</div>
+              <div class="preset-row" id="providerPresets">
+                <button class="preset-btn" type="button" data-preset="deepseek">DeepSeek</button>
+                <button class="preset-btn" type="button" data-preset="openai">OpenAI</button>
+                <button class="preset-btn" type="button" data-preset="qwen">通义千问</button>
+                <button class="preset-btn" type="button" data-preset="ollama">本地 Ollama</button>
+              </div>
+            </div>
+
+            <form class="settings-form" id="settingsForm" autocomplete="off">
+              <div class="field">
+                <div class="field-head">
+                  <label class="field-label" for="settingApiKey">API Key</label>
+                  <span class="field-badge" id="settingKeyBadge">未配置</span>
+                </div>
+                <div class="key-input-wrap">
+                  <input type="password" id="settingApiKey" class="field-input" placeholder="粘贴 API Key，例如 sk-..." autocomplete="new-password" spellcheck="false" />
+                  <button class="key-toggle" id="toggleKeyVis" type="button" aria-label="显示或隐藏 API Key">显示</button>
+                </div>
+                <div class="field-hint">密钥仅保存在本机 <code>.env</code> 文件中；已配置时留空保存会保留原密钥。</div>
+              </div>
+
+              <div class="field-grid">
+                <div class="field">
+                  <label class="field-label" for="settingBaseUrl">接口地址（Base URL）</label>
+                  <input type="url" id="settingBaseUrl" class="field-input" placeholder="https://api.deepseek.com" spellcheck="false" />
+                  <div class="field-hint">支持 HTTPS 或本机 HTTP（如 Ollama）。</div>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="settingModel">模型名称（Model）</label>
+                  <input type="text" id="settingModel" class="field-input" placeholder="deepseek-flash" spellcheck="false" />
+                  <div class="field-hint">填写服务商对应的模型标识。</div>
+                </div>
+              </div>
+
+              <div class="settings-toggles">
+                <label class="toggle-row">
+                  <input type="checkbox" id="settingAllowGeneral" />
+                  <span class="toggle-copy">
+                    <span class="toggle-title">资料不足时允许通用知识兜底</span>
+                    <span class="toggle-desc">开启后若知识库未命中充分依据，将交由大模型通用知识作答并显示琥珀色警示条。</span>
+                  </span>
+                </label>
+                <label class="toggle-row">
+                  <input type="checkbox" id="settingDeepseekMode" />
+                  <span class="toggle-copy">
+                    <span class="toggle-title">DeepSeek 精简思考参数</span>
+                    <span class="toggle-desc">使用 DeepSeek 系列模型建议开启以降低响应延迟；接入其他 OpenAI 兼容接口请关闭。</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="settings-test-result hidden" id="settingsTestResult" role="status" aria-live="polite"></div>
+
+              <div class="settings-actions">
+                <div class="settings-actions-left">
+                  <button class="primary" id="saveSettingsBtn" type="submit">保存并生效</button>
+                  <button class="ghost" id="testSettingsBtn" type="button">测试连接</button>
+                </div>
+                <button class="settings-clear-key hidden" id="clearKeyBtn" type="button">清除 Key（切回本地模式）</button>
+              </div>
+            </form>
           </div>
         </div>
       </section>

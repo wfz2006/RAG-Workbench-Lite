@@ -7,6 +7,7 @@ import socket
 import sys
 import threading
 import time
+import uuid
 import webbrowser
 from pathlib import Path
 
@@ -40,8 +41,59 @@ def _settings() -> Settings:
     )
 
 
+def _mask_api_key(raw: str) -> str:
+    cleaned = (raw or "").strip()
+    if not cleaned:
+        return ""
+    if len(cleaned) <= 6:
+        return "•" * len(cleaned)
+    if len(cleaned) <= 10:
+        return f"{cleaned[:2]}••••{cleaned[-2:]}"
+    return f"{cleaned[:3]}••••••{cleaned[-4:]}"
+
+
+def _format_env_value(value: str) -> str:
+    if any(ch in value for ch in ("\r", "\n", "\x00")):
+        raise AppError("invalid_settings", "配置项不能包含换行或非法控制字符。")
+    if any(ch in value for ch in (" ", "\t", "#", '"', "'", "$")):
+        escaped = value.replace("\\", "\\\\").replace('"', '\\"')
+        return f'"{escaped}"'
+    return value
+
+
+def _update_env_file(path: Path, updates: dict[str, str | None]) -> None:
+    """Atomically update selected keys in a .env file while preserving comments and other keys."""
+    existing_lines: list[str] = []
+    if path.is_file():
+        existing_lines = path.read_text(encoding="utf-8-sig").splitlines()
+    remaining = dict(updates)
+    new_lines: list[str] = []
+    key_re = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=")
+    for line in existing_lines:
+        match = key_re.match(line)
+        if match and match.group(1) in remaining:
+            key = match.group(1)
+            val = remaining.pop(key)
+            if val is not None:
+                new_lines.append(f"{key}={_format_env_value(val)}")
+            continue
+        new_lines.append(line)
+    for key, val in remaining.items():
+        if val is not None:
+            new_lines.append(f"{key}={_format_env_value(val)}")
+    content = ("\n".join(new_lines).rstrip("\n") + "\n") if new_lines else ""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        tmp.write_text(content, encoding="utf-8")
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 class LiteServices:
     def __init__(self) -> None:
+        self._settings_lock = threading.RLock()
         self.settings = _settings()
         self.embedder = LiteEmbedder(self.settings, ROOT / "models")
         self.knowledge = KnowledgeService(self.settings, self.embedder)
@@ -55,6 +107,103 @@ class LiteServices:
     @property
     def has_api_key(self) -> bool:
         return bool(self.settings.api_key.get_secret_value().strip())
+
+    def llm_settings_payload(self) -> dict:
+        with self._settings_lock:
+            s = self.settings
+            raw_key = s.api_key.get_secret_value().strip()
+            return {
+                "has_api_key": bool(raw_key),
+                "api_key_masked": _mask_api_key(raw_key),
+                "llm_base_url": s.llm_base_url,
+                "llm_model": s.llm_model,
+                "deepseek_mode": bool(s.deepseek_mode),
+                "allow_general": bool(s.allow_general),
+            }
+
+    def _build_validated_llm_settings(self, payload: dict, *, for_probe: bool = False) -> tuple[Settings, str]:
+        with self._settings_lock:
+            current = self.settings
+            current_key = current.api_key.get_secret_value().strip()
+        clear_key = bool(payload.get("clear_api_key"))
+        raw_input_key = payload.get("api_key")
+        if raw_input_key is not None and not isinstance(raw_input_key, str):
+            raise AppError("invalid_settings", "API Key 必须是文本字符串。")
+        provided_key = (raw_input_key or "").strip()
+        next_key = "" if clear_key else (provided_key if provided_key else current_key)
+
+        base_url = str(payload.get("llm_base_url", current.llm_base_url) or "").strip()
+        model = str(payload.get("llm_model", current.llm_model) or "").strip()
+        deepseek_mode = bool(payload.get("deepseek_mode", current.deepseek_mode))
+        allow_general = bool(payload.get("allow_general", current.allow_general))
+
+        for val in (next_key, base_url, model):
+            if any(ch in val for ch in ("\r", "\n", "\x00")):
+                raise AppError("invalid_settings", "配置项不能包含换行或非法控制字符。")
+
+        field_values = {name: getattr(current, name) for name in Settings.model_fields}
+        field_values.update(
+            {
+                "api_key": next_key,
+                "llm_base_url": base_url,
+                "llm_model": model,
+                "deepseek_mode": deepseek_mode,
+                "allow_general": allow_general,
+            }
+        )
+        if for_probe:
+            field_values["llm_timeout"] = min(float(current.llm_timeout), 15.0)
+            field_values["llm_max_tokens"] = 256
+        try:
+            validated = Settings(_env_file=None, **field_values)
+        except (ValidationError, ValueError) as exc:
+            first = exc.errors()[0].get("msg") if isinstance(exc, ValidationError) and exc.errors() else str(exc)
+            raise AppError("invalid_settings", f"模型配置无效：{first}") from exc
+        validated._deployment_env_file = current.deployment_env_file
+        return validated, next_key
+
+    def update_llm_settings(self, payload: dict) -> dict:
+        if not isinstance(payload, dict):
+            raise AppError("invalid_settings", "配置参数格式无效。")
+        validated, next_key = self._build_validated_llm_settings(payload, for_probe=False)
+        with self._settings_lock:
+            env_path = validated.deployment_env_file
+            if env_path is not None:
+                _update_env_file(
+                    env_path,
+                    {
+                        "DEEPSEEK_API_KEY": next_key if next_key else None,
+                        "RAG_LLM_BASE_URL": validated.llm_base_url,
+                        "RAG_LLM_MODEL": validated.llm_model,
+                        "RAG_DEEPSEEK_MODE": "true" if validated.deepseek_mode else "false",
+                        "RAG_ALLOW_GENERAL": "true" if validated.allow_general else "false",
+                    },
+                )
+            self.settings = validated
+            self.knowledge.settings = validated
+            self.provider.settings = validated
+            if self.pipeline.translator is not None:
+                self.pipeline.translator.clear()
+        return self.llm_settings_payload()
+
+    def test_llm_connection(self, payload: dict) -> dict:
+        if not isinstance(payload, dict):
+            raise AppError("invalid_settings", "配置参数格式无效。")
+        probe_settings, next_key = self._build_validated_llm_settings(payload, for_probe=True)
+        from rag_workbench.infrastructure.llm import _is_loopback_url
+
+        if not next_key and not _is_loopback_url(probe_settings.llm_base_url):
+            raise AppError("missing_api_key", "请先填写 API Key 再测试连接。")
+        probe_provider = OpenAIChatProvider(probe_settings)
+        t0 = time.perf_counter()
+        reply = probe_provider.complete("Reply with OK only.", "ping")
+        latency_ms = round((time.perf_counter() - t0) * 1000, 1)
+        return {
+            "ok": True,
+            "latency_ms": latency_ms,
+            "model": probe_settings.llm_model,
+            "reply": reply.strip()[:40],
+        }
 
     def history(self, session_id: str | None) -> list[ChatMessage]:
         if not session_id:
@@ -478,8 +627,35 @@ def status():
     try:
         stats = services.knowledge.stats()
         stats["has_api_key"] = services.has_api_key
+        stats["llm_model"] = services.settings.llm_model
         stats["model"] = "BAAI/bge-small-zh-v1.5 · ONNX"
         return jsonify(stats)
+    except Exception as exc:  # noqa: BLE001
+        return _error(exc)
+
+
+@app.get("/api/settings")
+def get_settings():
+    try:
+        return jsonify(services.llm_settings_payload())
+    except Exception as exc:  # noqa: BLE001
+        return _error(exc)
+
+
+@app.post("/api/settings")
+def save_settings():
+    try:
+        payload = request.get_json(silent=True) or {}
+        return jsonify(services.update_llm_settings(payload))
+    except Exception as exc:  # noqa: BLE001
+        return _error(exc)
+
+
+@app.post("/api/settings/test")
+def test_settings():
+    try:
+        payload = request.get_json(silent=True) or {}
+        return jsonify(services.test_llm_connection(payload))
     except Exception as exc:  # noqa: BLE001
         return _error(exc)
 
