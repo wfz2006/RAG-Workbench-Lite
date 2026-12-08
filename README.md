@@ -126,7 +126,7 @@
 
 ### 方式一：Windows 便携包（免安装，推荐）
 
-1. 前往本仓库 [**Releases**](https://github.com/wfz2006/RAG-Workbench-Lite/releases) 页面下载 `RAG-Workbench-Lite-v1.0.0-win64.zip` 并解压到任意目录（路径支持中文）。
+1. 前往本仓库 [**Releases**](https://github.com/wfz2006/RAG-Workbench-Lite/releases) 页面下载最新版 `RAG-Workbench-Lite-v1.1.0-win64.zip` 并解压到任意目录（路径支持中文）。
 2. 双击 **`Start-RAG-Lite.cmd`**。
 3. 服务就绪后浏览器自动打开 <http://127.0.0.1:7860>。
 4. 在 **「资料库」** 拖入文档，回到 **「知识问答」** 即可开始检索提问。
