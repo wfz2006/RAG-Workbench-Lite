@@ -1,6 +1,6 @@
 <div align="center">
 
-# RAG Workbench · 知识库轻量版
+# RAG Workbench · 本机知识库问答工作台
 
 **开箱即用的纯本地 RAG 知识库问答工作台 — 无需联网、无需 GPU、句句可溯原文**
 
@@ -14,7 +14,7 @@
 
 <br />
 
-<img src="docs/screenshots/hero-chat-light.png" alt="RAG Workbench Lite 主界面 · 松烟朱批" width="96%" />
+<img src="docs/screenshots/hero-chat-light.png" alt="RAG Workbench 主界面 · 松烟朱批" width="96%" />
 
 *松烟朱批（默认浅色）— 答案中的朱色编号与右侧「朱批旁注」逐行对齐，悬停联动高亮，点击展开原文对照。*
 
@@ -54,9 +54,9 @@
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>⚡ 轻量零依赖 · 隐私可控</h3>
+      <h3>⚡ 精简架构 · 隐私可控</h3>
       <ul>
-        <li><b>无 PyTorch / 无 FAISS / 无 Rust 依赖</b>：纯 NumPy 向量检索 + 纯 Python WordPiece 分词器 + 标准库 HTTP 客户端，Windows 便携包压缩仅 <b>~57 MB</b>。</li>
+        <li><b>无重型原生框架依赖</b>：纯 NumPy 向量检索 + 纯 Python WordPiece 分词器 + 标准库 HTTP 客户端，Windows 便携包压缩仅 <b>~57 MB</b>。</li>
         <li><b>大规模资料库运维</b>：支持搜索、按格式/失败状态筛选、排序、勾选批量删除，大批量上传自动按 35 篇 / 55 MB 分批并输出完整成功/重复/失败清单。</li>
         <li><b>读写解耦 + 自动索引清理</b>：原子 WAL 快照无锁读取，发布后自动清理旧代索引，避免磁盘膨胀。</li>
       </ul>
@@ -254,7 +254,7 @@ RAG-Workbench-Lite/
 - **想迁移或备份知识库？**
   直接复制整个 `user-data/` 目录即可。删除的文档原件会先移入 `user-data/trash/`，不会立刻物理销毁。
 - **PDF 是纯图片扫描件？**
-  轻量版不包含 OCR 引擎，扫描版 PDF 会提示无法提取文本，建议先做 OCR 处理后再导入。
+  当前版本暂不包含 OCR 引擎，扫描版 PDF 会提示无法提取文本，建议先做 OCR 处理后再导入。
 - **单次上传文件大小限制？**
   单文件上限 `20 MB`，接口单次请求上限 `80 MB`；通过网页界面一次选中大量文件时会自动按 **35 篇 / 55 MB** 分批上传，并在顶部汇总新增、重复与失败明细。
 - **升级模型或版本后提示「索引需重建」？**
