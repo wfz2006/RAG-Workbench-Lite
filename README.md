@@ -14,9 +14,9 @@
 
 <br />
 
-<img src="docs/screenshots/hero-chat-light.png" alt="RAG Workbench 主界面 · 松烟朱批" width="96%" />
+<img src="docs/screenshots/hero-chat-light.png" alt="RAG Workbench 三栏主界面 · 松烟朱批" width="96%" />
 
-*松烟朱批（默认浅色）— 答案中的朱色编号与右侧「朱批旁注」逐行对齐，悬停联动高亮，点击展开原文对照。*
+*松烟朱批（默认浅色）— 左栏导航与记录、中栏居中对话与落墨逐字呈现、右栏独立「朱批旁注」与并排原文对照。*
 
 </div>
 
@@ -46,11 +46,12 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🎨 古风雅色与朱批交互</h3>
+      <h3>🎨 古风雅色 · 三栏朱批与落墨交互</h3>
       <ul>
         <li>内置 <b>松烟朱批 / 青花蓝印 / 宋版檀香 / 暮山烟雨</b> 4 套古风雅色，支持昼读/夜读深浅色一键切换与本地持久化。</li>
-        <li><b>多选限定范围 & 自动精读</b>：支持在范围框搜索并多选文档，或在提问中直接提及文件名（容错空格/连字符/下划线）自动触发精读。</li>
-        <li><b>移动端自适应</b>：窄屏自动切换脚注排版，并提供「历史」侧滑会话抽屉。</li>
+        <li><b>三栏工作台 & 原文并排对照</b>：中栏专注对话，右栏独立承载「朱批旁注」与「原文对照」（支持翻页、多轮切换与一键收起）；窄屏自动回落为文末脚注与原文抽屉。</li>
+        <li><b>落墨逐字渐显</b>：支持 DOM 级柔和落墨逐字、表格逐行与代码逐行呈现，朱色编号落印同步轻亮右栏出处；可一键「立即显示」或遵循系统减少动态偏好。</li>
+        <li><b>多选限定范围 & 网页直配模型</b>：支持范围框搜索多选、提问提及文件名自动精读，以及在「模型设置」页直接配置与测试 API Key（原子写 <code>.env</code> 并热生效）。</li>
       </ul>
     </td>
     <td width="50%" valign="top">
@@ -68,36 +69,41 @@
 
 ## 界面预览
 
-### 1. 深色夜读模式与「原文对照」抽屉 & 多选范围「宋版檀香」
+### 1. 深色夜读并排「原文对照」 & 网页直配「模型设置」
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <img src="docs/screenshots/drawer-dark.png" alt="青花蓝印夜读模式与原文对照抽屉" />
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/drawer-dark.png" alt="青花蓝印夜读模式与右栏并排原文对照" />
       <br />
-      <sub><b>青花蓝印 · 夜读（深色）</b> — 点击朱色编号或右侧旁注卡片，滑出完整原文对照抽屉（支持 <code>Esc</code> 关闭）</sub>
+      <sub><b>青花蓝印 · 夜读并排原文对照</b> — 点击朱色编号或右栏批注，直接在右栏切换完整原文对照并高亮对应出处（支持翻页与 <code>Esc</code> 返回）</sub>
     </td>
-    <td width="50%" align="center">
-      <img src="docs/screenshots/scope-multi-songban.png" alt="宋版檀香与多选范围检索" />
+    <td width="50%" align="center" valign="top">
+      <img src="docs/screenshots/settings-panel.png" alt="模型设置页面与服务商预设" />
       <br />
-      <sub><b>宋版檀香 · 多选限定范围</b> — 实时搜索文档并支持多选，已选文档自动置顶、随时一键「恢复全部」</sub>
+      <sub><b>模型设置 · 网页直配 API Key</b> — 内置 DeepSeek / OpenAI / 通义千问 / 本地 Ollama 预设，支持一键「测试连接」，保存后热生效无需重启</sub>
     </td>
   </tr>
 </table>
 
-### 2. 资料库批量管理 & 移动端自适应
+### 2. 多选范围「宋版檀香」 & 资料库批量管理 & 移动端自适应
 
 <table>
   <tr>
-    <td width="68%" align="center" valign="top">
+    <td width="38%" align="center" valign="top">
+      <img src="docs/screenshots/scope-multi-songban.png" alt="宋版檀香与多选范围检索" />
+      <br />
+      <sub><b>宋版檀香 · 多选限定范围</b> — 实时搜索文档并支持多选，已选置顶、随时一键恢复全部</sub>
+    </td>
+    <td width="40%" align="center" valign="top">
       <img src="docs/screenshots/library-manage.png" alt="资料库搜索筛选与批量删除" />
       <br />
-      <sub><b>资料库管理</b> — 支持拖拽/批量分片上传、按格式或失败状态筛选、排序、勾选全选与原子批量删除</sub>
+      <sub><b>资料库管理</b> — 支持拖拽/批量分片上传、按格式或状态筛选、排序与原子批量删除</sub>
     </td>
-    <td width="32%" align="center" valign="top">
+    <td width="22%" align="center" valign="top">
       <img src="docs/screenshots/mobile-chat.png" alt="移动端窄屏自适应界面" />
       <br />
-      <sub><b>窄屏 / 移动端（390px）</b> — 朱批自动落为文末脚注，顶栏提供「历史」会话抽屉</sub>
+      <sub><b>窄屏 / 移动端</b> — 朱批落为文末脚注，顶栏提供「历史」抽屉</sub>
     </td>
   </tr>
 </table>
@@ -146,7 +152,10 @@ python app.py
 
 不配置 API Key 时，应用以 **纯本地摘录模式** 运行：自动完成语义+词法检索、相关性与证据门槛过滤，并以原文摘录卡片呈现出处。
 
-如需启用生成式综合回答、长文档精读导航与中英跨语种检索，复制 `.env.example` 为根目录 `.env` 并填写密钥：
+如需启用生成式综合回答、长文档精读导航与中英跨语种检索，有两种方式（任选其一）：
+
+1. **网页内直接配置（推荐）**：打开左侧 **「模型设置」**（或点击输入框右下角 **「配置 API Key」**），选择服务商预设（DeepSeek / OpenAI / 通义千问 / 本地 Ollama）并填入 API Key，可先点 **「测试连接」** 验证延迟，点 **「保存并生效」** 后会原子写入本机 `.env` 并立即热生效，**无需重启服务**。
+2. **手动编辑 `.env`**：复制 `.env.example` 为根目录 `.env` 并填写密钥：
 
 ```env
 DEEPSEEK_API_KEY=你的密钥
@@ -154,7 +163,7 @@ DEEPSEEK_API_KEY=你的密钥
 # RAG_LITE_PORT=7870
 ```
 
-保存后重启服务即可。默认对接 DeepSeek（`https://api.deepseek.com`，模型 `deepseek-flash`），也支持任意 OpenAI 兼容接口（配置 `RAG_LLM_BASE_URL` 与 `RAG_LLM_MODEL`）。
+默认对接 DeepSeek（`https://api.deepseek.com`，模型 `deepseek-flash`），也支持任意 OpenAI 兼容接口（配置 `RAG_LLM_BASE_URL` 与 `RAG_LLM_MODEL`）。
 
 <details>
 <summary><b>展开查看常用环境变量配置项</b></summary>
@@ -224,6 +233,8 @@ RAG-Workbench-Lite/
 | `POST` | `/api/ask` | 发起问答并持久化到会话记录（支持可选 `session_id`、`document_ids`） |
 | `GET / POST` | `/api/sessions` | 获取会话列表 / 新建空白会话 |
 | `GET` | `/api/sessions/<id>` | 读取指定会话的历史问答与引用快照 |
+| `GET / POST` | `/api/settings` | 读取当前模型配置（Key 脱敏） / 保存配置并热生效 |
+| `POST` | `/api/settings/test` | 使用当前表单或已保存密钥测试模型连通性与响应耗时 |
 
 </details>
 
