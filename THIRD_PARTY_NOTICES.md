@@ -10,4 +10,4 @@
 
 本项目在核心实现上保持精简技术栈：向量检索基于 NumPy 实现，分词使用内置的纯 Python WordPiece 实现，大模型接口调用基于 Python 标准库 `urllib` 实现。
 
-本项目代码版权归项目作者所有。
+本项目源码基于 MIT License 开源，详见根目录 LICENSE 文件。
